@@ -1,0 +1,254 @@
+/* ==========================================================================
+   左侧共享侧栏：所有应用列表 / 编辑属性面板共用同一容器
+   - 普通模式：显示应用列表（平铺或悬浮由设置决定）
+   - 编辑模式：同一容器切换为属性面板，并强制以平铺方式展开（236px）
+   ========================================================================== */
+.launcher-body > .launcher-sidebar {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  flex: 0 0 236px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-1, #0f151e);
+  border-right: 1px solid var(--border-1, #202a35);
+  transition: width 0.22s ease, flex-basis 0.22s ease, opacity 0.22s ease;
+}
+
+.launcher-body > .launcher-sidebar.is-inspector {
+  z-index: 130;
+}
+
+/* 两个子组件都只负责填满共享容器，不再各自占位或定位 */
+.launcher-body > .launcher-sidebar > .app-list,
+.launcher-body > .launcher-sidebar > .inspector-panel {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  z-index: auto !important;
+  transition: none !important;
+}
+
+/* 普通模式 - 应用列表悬浮展开：仍是共享容器浮在磁贴区上方 */
+.launcher-body.is-applist-overlay > .launcher-sidebar.is-apps {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 236px;
+  flex-basis: 236px;
+  box-shadow: 12px 0 30px rgba(0, 0, 0, 0.4);
+  z-index: 150;
+}
+
+/* 共享侧栏展开 / 收起过渡（与虚拟窗口宽度补偿同步） */
+.launcher-body > .launcher-sidebar.sidebar-enter-active,
+.launcher-body > .launcher-sidebar.sidebar-leave-active {
+  transition: width 0.22s ease, flex-basis 0.22s ease, opacity 0.22s ease;
+  overflow: hidden;
+}
+
+.launcher-body > .launcher-sidebar.sidebar-enter-from,
+.launcher-body > .launcher-sidebar.sidebar-leave-to {
+  width: 0;
+  flex-basis: 0;
+  opacity: 0;
+}
+
+.launcher-body.is-applist-overlay > .launcher-sidebar.is-apps.sidebar-enter-from,
+.launcher-body.is-applist-overlay > .launcher-sidebar.is-apps.sidebar-leave-to {
+  width: 0;
+  flex-basis: 0;
+  opacity: 0;
+}
+
+/* ==========================================================================
+   236px 窄侧栏下的属性面板适配
+   ========================================================================== */
+.launcher-sidebar.is-inspector .inspector-head {
+  padding: 14px 12px 8px;
+}
+
+.launcher-sidebar.is-inspector .inspector-head h2 {
+  font-size: 15px;
+}
+
+.launcher-sidebar.is-inspector .inspector-context {
+  padding: 0 12px 10px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.launcher-sidebar.is-inspector .ctx-chip {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+.launcher-sidebar.is-inspector .ctx-hint {
+  margin-left: auto;
+  font-size: 9.5px;
+}
+
+.launcher-sidebar.is-inspector .inspector-tabs > .n-tabs-nav {
+  padding: 0 4px;
+}
+
+.launcher-sidebar.is-inspector .inspector-tabs > .n-tabs-nav .n-tabs-tab {
+  padding: 9px 6px 8px;
+  font-size: 11.5px;
+}
+
+.launcher-sidebar.is-inspector .inspector-scroll {
+  padding: 10px 10px 40px;
+  gap: 10px;
+}
+
+.launcher-sidebar.is-inspector .inspector-card {
+  padding: 10px;
+  gap: 8px;
+  border-radius: 8px;
+}
+
+.launcher-sidebar.is-inspector .inspector-alert {
+  padding: 8px 10px !important;
+  font-size: 11px !important;
+  border-radius: 8px !important;
+}
+
+.launcher-sidebar.is-inspector .inspector-alert .n-alert-body__content {
+  font-size: 11px !important;
+}
+
+.launcher-sidebar.is-inspector .icon-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.launcher-sidebar.is-inspector .icon-cell {
+  border-radius: 5px;
+}
+
+.launcher-sidebar.is-inspector .size-grid {
+  gap: 4px;
+}
+
+.launcher-sidebar.is-inspector .size-option {
+  padding: 5px 2px 4px;
+  border-radius: 6px;
+}
+
+.launcher-sidebar.is-inspector .size-preview {
+  height: 34px;
+}
+
+.launcher-sidebar.is-inspector .card-title {
+  font-size: 12px;
+}
+
+.launcher-sidebar.is-inspector .card-desc,
+.launcher-sidebar.is-inspector .rule-list li {
+  font-size: 10.5px;
+}
+
+.launcher-sidebar.is-inspector .stat-cell {
+  padding: 7px 8px;
+}
+
+.launcher-sidebar.is-inspector .extent-stepper {
+  gap: 6px;
+  padding: 7px 8px;
+}
+
+/* 背景编辑器在窄侧栏中的折行与紧凑布局 */
+.launcher-sidebar.is-inspector .cluster-bg-editor {
+  gap: 8px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-editor-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-base-row {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-base-row .cluster-bg-tip {
+  flex-basis: 100%;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-base-row .bg-color-picker,
+.launcher-sidebar.is-inspector .cluster-bg-paint-row .bg-color-picker {
+  flex: 0 0 72px;
+  width: 72px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-paint-col {
+  padding: 6px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-image-presets {
+  padding-left: 0;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-grid {
+  gap: 2px;
+  padding: 3px;
+}
+
+.launcher-sidebar.is-inspector .cluster-bg-cell-btn {
+  height: 28px;
+}
+
+.launcher-sidebar.is-inspector .bg-editor {
+  gap: 8px;
+}
+
+.launcher-sidebar.is-inspector .bg-editor-row {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.launcher-sidebar.is-inspector .bg-editor-label {
+  width: 46px;
+}
+
+.launcher-sidebar.is-inspector .bg-preset-grid {
+  gap: 4px;
+}
+
+.launcher-sidebar.is-inspector .bg-preset-swatch {
+  height: 28px;
+}
+
+.launcher-sidebar.is-inspector .bg-color-pair {
+  flex: 1 1 110px;
+}
+
+.launcher-sidebar.is-inspector .layout-section {
+  padding: 10px;
+}
+
+.launcher-sidebar.is-inspector .option-grid.two {
+  gap: 6px;
+}
+
+.launcher-sidebar.is-inspector .option-card {
+  padding: 8px;
+}

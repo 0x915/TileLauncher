@@ -265,21 +265,11 @@ function queuePanelWidthDelta(delta: number): void {
 }
 
 watch(
-  () => store.ui.appListOpen,
+  () => store.sidebarPushOpen,
   (open, wasOpen) => {
     if (!panelWidthWatchReady || open === wasOpen) return
-    if (store.settings.appListMode !== 'push') return
+    // 编辑模式始终以平铺侧栏展开；应用列表仅在平铺模式且展开时占用窗口宽度
     queuePanelWidthDelta(open ? APP_LIST_PUSH_WIDTH : -APP_LIST_PUSH_WIDTH)
-  },
-)
-
-watch(
-  () => store.settings.appListMode,
-  (mode, oldMode) => {
-    if (!panelWidthWatchReady || mode === oldMode || !store.ui.appListOpen) return
-    // 切换展开方式没有列表宽度过渡，直接补偿窗口宽度
-    if (mode === 'push') expandWindowForLeftPanel(APP_LIST_PUSH_WIDTH)
-    else shrinkWindowForLeftPanel(APP_LIST_PUSH_WIDTH)
   },
 )
 

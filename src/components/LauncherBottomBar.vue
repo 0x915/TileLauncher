@@ -21,6 +21,8 @@ const message = useMessage()
 const powerOpen = ref(false)
 
 function toggleAppList() {
+  // 编辑模式下左侧栏被属性面板占用，不改动应用列表开关，退出编辑后恢复原布局
+  if (store.editMode) return
   store.ui.appListOpen = !store.ui.appListOpen
 }
 
@@ -59,7 +61,8 @@ function onPower(action: PowerAction) {
             type="button"
             class="bottom-apps-btn"
             :class="{ 'is-active': store.ui.appListOpen }"
-            aria-label="展开或收起所有应用"
+            :disabled="store.editMode"
+            :aria-label="store.editMode ? '编辑模式下属性面板占用左侧栏' : '展开或收起所有应用'"
             data-rail="menu"
             @click="toggleAppList"
           >
@@ -68,7 +71,7 @@ function onPower(action: PowerAction) {
             <component :is="store.ui.appListOpen ? ChevronUp : ChevronDown" :size="14" />
           </button>
         </template>
-        {{ store.ui.appListOpen ? '收起应用列表' : '展开应用列表' }}
+        {{ store.editMode ? '编辑模式下属性面板占用左侧栏' : (store.ui.appListOpen ? '收起应用列表' : '展开应用列表') }}
       </NTooltip>
 
       <span class="bottom-bar-divider" aria-hidden="true"></span>

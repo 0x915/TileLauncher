@@ -214,9 +214,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
 
 <template>
   <div class="launcher-page" role="application" aria-label="TileFlow 磁贴启动器">
-    <div class="launcher-body" :class="{ 'is-applist-overlay': store.settings.appListMode === 'overlay' }">
-      <Transition name="applist">
-        <AppList v-if="store.ui.appListOpen" />
+    <div class="launcher-body" :class="{ 'is-applist-overlay': store.sidebarOverlay }">
+      <Transition name="sidebar">
+        <div
+          v-if="store.sidebarVisible"
+          class="launcher-sidebar"
+          :class="store.editMode ? 'is-inspector' : 'is-apps'"
+        >
+          <InspectorPanel v-if="store.editMode" />
+          <AppList v-else />
+        </div>
       </Transition>
 
       <main class="launcher-main">
@@ -237,10 +244,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           </div>
         </div>
       </main>
-
-      <Transition name="inspector">
-        <InspectorPanel v-if="store.editMode" />
-      </Transition>
     </div>
 
     <LauncherBottomBar />

@@ -379,6 +379,13 @@ export const useLauncherStore = defineStore('launcher', () => {
   const fixedUnitWord = computed(() => (settings.layoutMode === 'fixed-columns' ? '列' : '行'))
   const expansionDirectionLabel = computed(() => (settings.layoutMode === 'fixed-columns' ? '向下扩展' : '向右扩展'))
 
+  /** 左侧共享侧栏是否显示：普通模式由应用列表开关控制，编辑模式始终显示属性面板 */
+  const sidebarVisible = computed(() => editMode.value || ui.appListOpen)
+  /** 共享侧栏是否悬浮覆盖磁贴区（仅普通模式 + 应用列表悬浮模式） */
+  const sidebarOverlay = computed(() => !editMode.value && settings.appListMode === 'overlay')
+  /** 共享侧栏是否以平铺方式占用布局宽度（编辑模式强制平铺展开） */
+  const sidebarPushOpen = computed(() => editMode.value || (ui.appListOpen && settings.appListMode === 'push'))
+
   const selectedTile = computed<Tile | null>(() => {
     const refValue = selected.value
     if (!refValue) return null
@@ -1786,6 +1793,9 @@ export const useLauncherStore = defineStore('launcher', () => {
     expansionUnitWord,
     fixedUnitWord,
     expansionDirectionLabel,
+    sidebarVisible,
+    sidebarOverlay,
+    sidebarPushOpen,
     selectedTile,
     selectedFolderTile,
     // 基础读取

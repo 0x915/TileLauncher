@@ -1,0 +1,98 @@
+/* ==========================================================================
+   指针光源悬浮效果（位置驱动，非最近边算法；仅边框渲染）
+   - 指针被视为一个平面光源，根据全局指针位置与磁贴/合并组矩形连续采样；
+   - 高光圆心 (--lx, --ly) 是真实指针位置（可落在磁贴外），间隙悬浮时相邻两侧同时受光；
+   - 光效只渲染在 2px 边框环上，径向半径 85px（较上一版减半）；
+   - 悬浮不改变尺寸、位移与阴影；按压时叠加三维倾斜，并用 translateZ 把倾斜后的最高角压回原平面，
+     使按压处向内下压而对侧角不翘起。
+   ========================================================================== */
+
+.tile-inner {
+  transform:
+    perspective(900px)
+    translate3d(0, 0, var(--tz, 0px))
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.14s ease-out, box-shadow 0.16s ease;
+}
+
+.tile-shell.is-pressed .tile-inner {
+  transition-duration: 0.09s, 0.16s;
+}
+
+/* 仅保留 2px 边框环：用遮罩挖去内部，径向光源只在边框上显形 */
+.tile-edge {
+  padding: 2px;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-image:
+    radial-gradient(
+      circle 85px at var(--lx, 50%) var(--ly, 50%),
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(255, 255, 255, 0.52) 22%,
+      rgba(255, 255, 255, 0.16) 55%,
+      transparent 90%
+    ),
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--edge-opacity, 0);
+  transition: opacity 0.1s linear;
+}
+
+/* 悬浮不再叠加内圈描边/光晕，保持只有边框光 */
+.tile-inner::after {
+  opacity: 0;
+}
+
+/* 背景层（纯视觉磁贴）在任何状态下都不显示悬浮光照描边 */
+.tile-inner.is-visual .tile-edge,
+.tile-inner.is-visual::after {
+  opacity: 0 !important;
+}
+
+/* 当前选中磁贴：常驻增强型描边（不依赖悬浮/按压状态，不再带蓝色外框） */
+.tile-shell.is-selected .tile-inner::after {
+  opacity: 1 !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.96),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.28) !important;
+}
+
+.tile-layer.is-active-bg-layer .tile-shell.is-selected .tile-inner::after {
+  opacity: 1 !important;
+  box-shadow:
+    inset 0 0 0 2px #ffd166,
+    inset 0 0 0 3px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* 选中只靠加强描边，去掉旧版蓝色 / 琥珀色外框与外发光 */
+.tile-shell.is-selected .tile-inner,
+.tile-layer.is-active-bg-layer .tile-shell.is-selected .tile-inner {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* 背景层合并组不响应悬浮光照，仅保留按压时的三维下压 */
+.merge-group-tilt {
+  transform:
+    perspective(900px)
+    translate3d(0, 0, var(--tz, 0px))
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.14s ease-out;
+}
+
+.merge-group.is-pressed .merge-group-tilt {
+  transform:
+    perspective(900px)
+    translate3d(0, 0, var(--tz, 0px))
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition-duration: 0.09s;
+}
+
+.merge-surface::after {
+  opacity: 0;
+}

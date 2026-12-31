@@ -1,0 +1,655 @@
+/* ==========================================================================
+   虚拟桌面测试外壳（仿真画布 + 可缩放虚拟窗口 + 任务栏）
+   ========================================================================== */
+
+.desktop-shell {
+  --desktop-taskbar-h: 36px;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #181c24;
+  color: #dbe4f2;
+  font-family: var(--font-ui, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif);
+}
+
+.desktop-workspace {
+  position: absolute;
+  inset: 0 0 var(--desktop-taskbar-h);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(76, 194, 255, 0.1), transparent 38%),
+    radial-gradient(circle at 84% 86%, rgba(129, 140, 248, 0.1), transparent 42%),
+    linear-gradient(135deg, #202633 0%, #171b24 58%, #13161e 100%);
+}
+
+.desktop-workspace::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+}
+
+.virtual-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #0f1217;
+  border: 2px solid #4d5b6e;
+  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.58);
+  /* 侧栏展开/收起、宽度预设等自动宽度变化使用平滑过渡；拖动/缩放时禁用 */
+  transition: width 0.22s ease, left 0.22s ease, top 0.22s ease;
+}
+
+.virtual-window.is-dragging,
+.virtual-window.is-resizing {
+  user-select: none;
+  transition: none;
+}
+
+.virtual-window.is-maximized {
+  border-width: 0;
+  transition: none;
+}
+
+.virtual-window-titlebar {
+  flex: 0 0 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 12px;
+  background: #252b35;
+  border-bottom: 1px solid #465264;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.virtual-window.is-maximized .virtual-window-titlebar {
+  cursor: default;
+}
+
+.virtual-window-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: #e7eef9;
+  white-space: nowrap;
+}
+
+.virtual-window-title small {
+  color: #8d9bb0;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.virtual-window-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.virtual-window-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #4cc2ff;
+  box-shadow: 0 0 0 2px rgba(76, 194, 255, 0.18);
+}
+
+.virtual-window-size {
+  color: #9fb0c7;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.virtual-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.virtual-window-controls button {
+  width: 28px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: #d6e0ef;
+  cursor: pointer;
+}
+
+.virtual-window-controls button:hover {
+  background: #3a4453;
+  color: #ffffff;
+}
+
+.virtual-window-controls button:focus-visible {
+  outline: 1px solid #4cc2ff;
+  outline-offset: -1px;
+}
+
+.virtual-window-content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #0f1217;
+}
+
+.window-resize-handle {
+  position: absolute;
+  z-index: 30;
+  touch-action: none;
+}
+
+.window-resize-handle.is-n {
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.window-resize-handle.is-s {
+  bottom: 0;
+  left: 10px;
+  right: 10px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.window-resize-handle.is-e {
+  top: 10px;
+  right: 0;
+  bottom: 10px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.window-resize-handle.is-w {
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.window-resize-handle.is-nw,
+.window-resize-handle.is-ne,
+.window-resize-handle.is-sw,
+.window-resize-handle.is-se {
+  width: 12px;
+  height: 12px;
+  z-index: 31;
+}
+
+.window-resize-handle.is-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.window-resize-handle.is-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.window-resize-handle.is-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.window-resize-handle.is-se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.desktop-taskbar {
+  position: absolute;
+  z-index: 500;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--desktop-taskbar-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: #2a303a;
+  border-top: 1px solid #4a5565;
+}
+
+.taskbar-window-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  min-width: 0;
+  max-width: 700px;
+  padding: 0 10px;
+  border: 1px solid #485263;
+  background: #353c48;
+  color: #e7edf6;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.taskbar-window-entry:hover {
+  background: #3f4756;
+}
+
+.taskbar-window-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.18);
+}
+
+.taskbar-window-entry.is-minimized .taskbar-window-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.18);
+}
+
+.taskbar-window-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.taskbar-window-state {
+  color: #b7c2d2;
+  white-space: nowrap;
+}
+
+.taskbar-window-size,
+.taskbar-window-position {
+  padding-left: 10px;
+  border-left: 1px solid #4c5666;
+  color: #9aa7ba;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.taskbar-width-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #aab6c8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.taskbar-width-tools > span {
+  margin-right: 2px;
+}
+
+.taskbar-width-tools button {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid #4a5565;
+  background: #323945;
+  color: #cbd5e4;
+  font-family: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.taskbar-width-tools button:hover {
+  background: #3f4856;
+  color: #ffffff;
+}
+
+.taskbar-width-tools button.is-active {
+  background: #203b56;
+  border-color: #3c6084;
+  color: #d9ecff;
+}
+
+@media (max-width: 900px) {
+  .taskbar-window-position {
+    display: none;
+  }
+
+  .taskbar-width-tools > span {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   启动器窗口内部布局：底部快捷栏 + 底部左侧所有应用面板
+   ========================================================================== */
+
+.desktop-window-content .launcher-page,
+.launcher-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: launcher;
+}
+
+.launcher-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+/* 磁贴区是独立尺寸容器：其内部布局只随磁贴区自身宽度变化 */
+.launcher-main {
+  container-type: inline-size;
+  container-name: tile-area;
+}
+
+/* 基础（宽容器）布局：覆盖旧视口媒体查询，确保窗口宽度而不是浏览器宽度决定响应式 */
+.toolbar-status span {
+  display: inline;
+}
+
+.toolbar-status {
+  padding: 0 10px;
+}
+
+.toolbar-btn span,
+.toolbar-btn.is-primary span {
+  display: inline;
+}
+
+.toolbar-btn {
+  padding: 0 10px;
+}
+
+.stage-scroll {
+  padding: 18px 16px 40px;
+}
+
+.app-list {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+  width: 236px;
+  flex: 0 0 236px;
+  background: var(--surface-1);
+  box-shadow: none;
+}
+
+.inspector-panel {
+  position: relative;
+  right: auto;
+  top: auto;
+  bottom: auto;
+  width: 348px;
+  flex: 0 0 348px;
+  box-shadow: none;
+}
+
+/* 悬浮展开模式（由设置切换）：应用列表浮在磁贴区上方，不挤压磁贴区 */
+.launcher-body.is-applist-overlay .app-list {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 236px;
+  flex-basis: 236px;
+  background: var(--surface-1);
+  box-shadow: 12px 0 30px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  z-index: 150;
+}
+
+.launcher-body.is-applist-overlay .app-list.applist-enter-from,
+.launcher-body.is-applist-overlay .app-list.applist-leave-to {
+  width: 0;
+  flex-basis: 0;
+  opacity: 0;
+}
+
+/* 底部快捷栏 */
+.launcher-bottom-bar {
+  flex: 0 0 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border-1);
+  z-index: 40;
+}
+
+.bottom-bar-left,
+.bottom-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bottom-bar-right {
+  justify-content: flex-end;
+}
+
+.bottom-apps-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 4px;
+  background: #151a21;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bottom-apps-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--border-2);
+  color: #ffffff;
+}
+
+.bottom-apps-btn.is-active {
+  background: #1b2838;
+  border-color: #2b3f57;
+  color: #cfe3ff;
+}
+
+.bottom-bar-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 3px;
+  background: var(--border-1);
+  flex: none;
+}
+
+.bottom-quick-btn,
+.bottom-icon-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bottom-icon-btn {
+  width: 32px;
+  padding: 0;
+}
+
+.bottom-quick-btn:hover,
+.bottom-icon-btn:hover {
+  background: var(--surface-3);
+  color: #ffffff;
+}
+
+.bottom-quick-btn.is-active {
+  background: #1b2838;
+  border-color: #2b3f57;
+  color: #cfe3ff;
+}
+
+.bottom-key-hint {
+  margin-right: 4px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 合并背景操作条改为相对启动器窗口定位，避开桌面任务栏与底部快捷栏 */
+.merge-action-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+}
+
+/* 底部快捷栏与属性面板按启动器窗口宽度响应 */
+@container launcher (max-width: 1120px) {
+  .bottom-key-hint {
+    display: none;
+  }
+}
+
+@container launcher (max-width: 1020px) {
+  .bottom-quick-btn span {
+    display: none;
+  }
+
+  .bottom-quick-btn {
+    padding: 0 8px;
+  }
+}
+
+@container launcher (max-width: 860px) {
+  /* 编辑属性面板在窄窗口中改为右侧悬浮，不挤压磁贴区 */
+  .inspector-panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 332px;
+    flex-basis: 332px;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.4);
+    z-index: 140;
+  }
+}
+
+@container launcher (max-width: 640px) {
+  .bottom-apps-btn span {
+    display: none;
+  }
+
+  .bottom-apps-btn {
+    padding: 0 8px;
+  }
+
+  .bottom-bar-divider {
+    display: none;
+  }
+
+  .inspector-panel {
+    width: min(332px, 100%);
+  }
+}
+
+/* 磁贴区内部响应式：只取决于磁贴区自身宽度，不受侧栏开合导致的窗口宽度变化影响 */
+@container tile-area (max-width: 900px) {
+  .toolbar-status span {
+    display: none;
+  }
+
+  .toolbar-status {
+    padding: 0 9px;
+  }
+
+  .launcher-toolbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+}
+
+@container tile-area (max-width: 820px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .toolbar-btn span {
+    display: none;
+  }
+
+  .toolbar-btn {
+    padding: 0 9px;
+  }
+
+  .toolbar-btn.is-primary span {
+    display: inline;
+  }
+
+  .stage-scroll {
+    padding: 16px 18px 36px;
+  }
+}
+
+@container tile-area (max-width: 600px) {
+  .launcher-toolbar {
+    padding: 0 10px;
+  }
+
+  .edit-hint-bar span {
+    display: none;
+  }
+
+  .edit-hint-bar span:first-of-type {
+    display: inline;
+  }
+}

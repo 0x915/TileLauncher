@@ -1,0 +1,316 @@
+/* ==========================================================================
+   大文件夹（子簇）与主簇/子簇共用的全栅格背景
+   ========================================================================== */
+
+/* 栅格背景画布：铺满所在容器（主簇舞台或文件夹内部），由无间隙栅格拼成 */
+.cluster-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.cluster-bg-canvas {
+  z-index: 0;
+  border-radius: 6px;
+}
+
+.cluster-bg-cell,
+.cluster-bg-image-cell {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 主簇中的磁贴 / 大文件夹统一交互光标 */
+.cluster-stage > .tile-shell > .tile-inner {
+  cursor: pointer;
+}
+
+.cluster-shell.is-tile-edit .cluster-stage > .tile-shell > .tile-inner {
+  cursor: grab;
+}
+
+.cluster-stage > .folder-shell > .tile-inner {
+  cursor: default;
+}
+
+.cluster-shell.is-tile-edit .cluster-stage > .folder-shell > .tile-inner {
+  cursor: grab;
+}
+
+/* 大文件夹：作为特殊大磁贴，沿用 .tile-shell / .tile-inner 的边缘、圆角、阴影与选中/按压样式 */
+.folder-shell > .folder-inner {
+  background: #101923;
+}
+
+.folder-shell .cluster-bg {
+  z-index: 0;
+  border-radius: inherit;
+}
+
+.folder-tile-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.folder-tile-layer > .tile-shell {
+  pointer-events: auto;
+}
+
+.folder-tile-layer > .tile-shell > .tile-inner {
+  cursor: pointer;
+}
+
+.cluster-shell.is-tile-edit .folder-tile-layer > .tile-shell > .tile-inner {
+  cursor: pointer;
+}
+
+/* 透明磁贴表面：让文件夹/主簇的共用栅格背景透出来 */
+.tile-inner.is-transparent-surface {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tile-inner.is-transparent-surface::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.tile-inner.is-transparent-surface .tile-content {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* 大文件夹右上角 / 空白区域的内部磁贴在编辑模式也保持可选，但不显示缩放角标 */
+.folder-tile-layer .tile-resize-handle {
+  display: none;
+}
+
+/* ==========================================================================
+   全栅格背景编辑器
+   ========================================================================== */
+.cluster-bg-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cluster-bg-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cluster-bg-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: rgba(232, 242, 255, 0.88);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cluster-bg-enable input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+
+.cluster-bg-grid-size {
+  font-size: 10px;
+  color: var(--text-3, #7f8ea3);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.cluster-bg-base-row,
+.cluster-bg-paint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cluster-bg-paint-row {
+  flex-wrap: wrap;
+}
+
+.cluster-bg-base-row .bg-color-picker,
+.cluster-bg-paint-row .bg-color-picker {
+  flex: 0 0 84px;
+  width: 84px;
+  min-width: 0;
+}
+
+.cluster-bg-base-row .cluster-bg-tip {
+  flex: 1;
+  min-width: 0;
+}
+
+.cluster-bg-field-label {
+  flex: none;
+  width: 38px;
+  font-size: 10.5px;
+  color: rgba(196, 214, 238, 0.68);
+}
+
+.cluster-bg-tip {
+  font-size: 10px;
+  color: var(--text-3, #7f8ea3);
+  line-height: 1.45;
+}
+
+.cluster-bg-grid {
+  display: grid;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(6, 11, 18, 0.72);
+}
+
+.cluster-bg-cell-btn {
+  position: relative;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: #111b2a;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+}
+
+.cluster-bg-cell-btn:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
+}
+
+.cluster-bg-cell-btn.is-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(76, 194, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.35);
+  z-index: 1;
+}
+
+.cluster-bg-selection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  color: rgba(205, 222, 242, 0.82);
+}
+
+.cluster-bg-selection-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cluster-bg-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #7cc4ff;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.cluster-bg-link:hover {
+  color: #b9e2ff;
+  text-decoration: underline;
+}
+
+.cluster-bg-paint-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.cluster-bg-paint-row .n-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cluster-bg-slider {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 90px;
+}
+
+.cluster-bg-slider .n-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.cluster-bg-slider > span {
+  flex: none;
+  width: 32px;
+  text-align: right;
+  font-size: 10px;
+  color: var(--text-2, #a5b4c8);
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-bg-image-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-left: 46px;
+}
+
+.cluster-bg-preset {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(222, 235, 250, 0.86);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.cluster-bg-preset:hover {
+  background: rgba(76, 194, 255, 0.14);
+  border-color: rgba(76, 194, 255, 0.4);
+  color: #fff;
+}
+
+.cluster-bg-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 大文件夹按钮轻量强调 */
+.cluster-add-folder:hover {
+  background: rgba(104, 211, 145, 0.14);
+  border-color: rgba(104, 211, 145, 0.35);
+  color: #eafff3;
+}
+
+/* 保持透明内磁贴选中时仍清晰可见（使用内描边，避免被文件夹裁切） */
+.tile-shell.is-selected > .tile-inner.is-transparent-surface {
+  box-shadow: inset 0 0 0 2px var(--accent, #3b82f6), inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.32);
+}

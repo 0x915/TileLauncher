@@ -1,0 +1,10 @@
+node_modules
+dist
+.vite
+__pycache__/
+*.pyc
+backend/logs/
+.venv/
+venv/
+.DS_Store
+*.local
